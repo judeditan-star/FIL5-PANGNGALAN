@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="tl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pangngalan Genius: The Ultimate Game Show</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Cinzel:wght@600;700;900&family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <!-- Canvas Confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Poppins', 'sans-serif'],
+                        fredoka: ['Fredoka', 'cursive'],
+                        cinzel: ['Cinzel', 'serif'],
+                    },
+                    colors: {
+                        gold: {
+                            100: '#fef9c3',
+                            300: '#fde047',
+                            400: '#facc15',
+                            500: '#eab308',
+                            600: '#ca8a04',
+                        },
+                        showBlue: '#0b132b',
+                        showPurple: '#1c1c3c',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #0b132b;
+            color: #ffffff;
+            font-family: 'Poppins', sans-serif;
+            overflow-x: hidden;
+        }
+
+        /* Landscape Viewport Fitting - Ensure no vertical scroll on landscape & desktop screens */
+        @media (min-height: 500px) and (min-width: 640px) {
+            body {
+                height: 100vh;
+                overflow-y: hidden;
+            }
+        }
+
+        /* Glassmorphism Effect */
+        .glass-panel {
+            background: rgba(28, 28, 60, 0.75);
+            backdrop-filter: blur(12px);
+            border: 2px solid rgba(250, 204, 21, 0.3);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+        }
+
+        .gold-glow {
+            box-shadow: 0 0 25px rgba(234, 179, 8, 0.5);
+        }
+
+        .text-glow {
+            text-shadow: 0 0 10px rgba(250, 204, 21, 0.7);
+        }
+
+        .btn-game {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .btn-game:hover:not(:disabled) {
+            transform: translateY(-2px) scale(1.01);
+            box-shadow: 0 8px 15px -4px rgba(234, 179, 8, 0.4);
+        }
+
+        .btn-game:active:not(:disabled) {
+            transform: translateY(1px);
+        }
+
+        /* Printable Certificate Rules */
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #printable-certificate-container, #printable-certificate-container * {
+                visibility: visible;
+            }
+            #printable-certificate-container {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                height: 100%;
+                background: white !important;
+                color: black !important;
+                padding: 0;
+                margin: 0;
+            }
+            .no-print {
+                display: none !important;
+            }
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0b132b;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #ca8a04;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body class="h-screen flex flex-col justify-between items-center p-2 sm:p-3 md:py-2 md:px-5 overflow-y-auto md:overflow-hidden">
+
+    <!-- Game Header Navigation -->
+    <header class="w-full max-w-5xl flex justify-between items-center py-1.5 px-3 sm:px-4 glass-panel rounded-2xl my-1 no-print shrink-0">
+        <div class="flex items-center space-x-2 sm:space-x-3">
+            <div class="bg-gradient-to-tr from-yellow-500 to-amber-300 p-1.5 sm:p-2 rounded-xl shadow-lg">
+                <i class="fa-solid me-1 fa-trophy text-slate-950 text-base sm:text-lg"></i>
+            </div>
+            <div>
+                <h1 class="font-fredoka text-base sm:text-xl font-bold text-yellow-400 tracking-wide text-glow">
+                    PANGNGALAN GAME SHOW
+                </h1>
+            </div>
+        </div>
+
+        <div id="top-score-display" class="hidden flex items-center space-x-4">
+            <div class="bg-slate-900/80 border border-yellow-500/40 px-3 py-0.5 rounded-xl text-center">
+                <p class="text-[9px] text-slate-400 uppercase font-semibold">Naiipong Premyo</p>
+                <p id="player-money" class="text-sm sm:text-lg font-bold text-yellow-400 font-fredoka">₱0</p>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Game Canvas Container -->
+    <main class="w-full max-w-5xl flex-grow flex items-center justify-center my-1 overflow-hidden">
+
+        <!-- ================= 1. START SCREEN ================= -->
+        <div id="screen-start" class="w-full glass-panel rounded-3xl p-3 sm:p-5 text-center flex flex-col items-center justify-center max-h-full overflow-y-auto">
+            
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center w-full max-w-4xl text-left">
+                <!-- Left Column: Title & Info -->
+                <div class="md:col-span-5 flex flex-col items-center md:items-start text-center md:text-left space-y-2">
+                    <div class="relative">
+                        <div class="absolute -inset-1 bg-gradient-to-r from-yellow-500 to-amber-300 rounded-full blur-md opacity-75 animate-pulse"></div>
+                        <div class="relative bg-slate-950 p-3 sm:p-4 rounded-full border-2 border-yellow-400">
+                            <i class="fa-solid fa-gamepad text-2xl sm:text-3xl text-yellow-400"></i>
+                        </div>
+                    </div>
+
+                    <div>
+                        <span class="bg-yellow-500/20 text-yellow-300 text-[10px] sm:text-xs font-semibold px-2.5 py-0.5 rounded-full border border-yellow-500/30 uppercase tracking-widest">
+                            Interactive Educational Game Show
+                        </span>
+                        <h2 class="text-xl sm:text-3xl font-extrabold font-fredoka mt-1 text-white">
+                            Handa Ka Na Bang <span class="text-yellow-400 text-glow">Manalo?</span>
+                        </h2>
+                        <p class="text-slate-300 text-xs mt-1">
+                            Subukin ang iyong galing sa <strong class="text-yellow-300">Kategorya ng Pangngalan</strong> at <strong class="text-yellow-300">Uri ng Pangngalan</strong>!
+                        </p>
+                    </div>
+
+                    <!-- Game Rules Brief -->
+                    <div class="bg-slate-900/90 border border-slate-700/60 p-2.5 rounded-xl text-xs text-slate-300 space-y-0.5 w-full">
+                        <p class="font-bold text-yellow-400 text-xs"><i class="fa-solid fa-circle-info me-1"></i> Mekaniks ng Laro:</p>
+                        <p>• May <strong>10 Tanong</strong> na sasagutin.</p>
+                        <p>• Bawat tamang sagot ay magdaragdag ng papremyo!</p>
+                        <p>• May <strong>2 Lifelines</strong> (50:50 at Clue ni Host) na magagamit.</p>
+                        <p>• Sa dulo, makakatanggap ka ng opisyal na <strong>Sertipiko</strong>!</p>
+                    </div>
+                </div>
+
+                <!-- Right Column: Player Form & Start -->
+                <div class="md:col-span-7 space-y-3 bg-slate-950/50 p-3 sm:p-4 rounded-2xl border border-slate-800">
+                    <div>
+                        <label for="player-name-input" class="block text-xs font-semibold text-yellow-400 uppercase tracking-wider mb-1">
+                            <i class="fa-solid fa-user-astronaut me-1"></i> Ipasok ang Iyong Pangalan (Para sa Sertipiko):
+                        </label>
+                        <input type="text" id="player-name-input" placeholder="Halimbawa: Juan Dela Cruz" 
+                            class="w-full px-3 py-2 bg-slate-900 border-2 border-yellow-500/50 rounded-xl focus:border-yellow-400 focus:outline-none text-white placeholder-slate-500 font-semibold text-sm text-center shadow-inner">
+                        <p id="name-error" class="text-red-400 text-xs mt-1 hidden"><i class="fa-solid fa-circle-exclamation me-1"></i> Mangyaring ilagay ang iyong pangalan bago magsimula!</p>
+                    </div>
+
+                    <!-- Avatar Selection -->
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">Pumili ng Iyong Avatar:</label>
+                        <div class="grid grid-cols-4 gap-2" id="avatar-picker">
+                            <button type="button" onclick="selectAvatar('👑')" class="avatar-btn p-2 bg-slate-900 border-2 border-yellow-400 rounded-xl text-xl hover:bg-slate-800 focus:outline-none">👑</button>
+                            <button type="button" onclick="selectAvatar('🦁')" class="avatar-btn p-2 bg-slate-900 border-2 border-slate-700 rounded-xl text-xl hover:bg-slate-800 focus:outline-none">🦁</button>
+                            <button type="button" onclick="selectAvatar('🚀')" class="avatar-btn p-2 bg-slate-900 border-2 border-slate-700 rounded-xl text-xl hover:bg-slate-800 focus:outline-none">🚀</button>
+                            <button type="button" onclick="selectAvatar('🎓')" class="avatar-btn p-2 bg-slate-900 border-2 border-slate-700 rounded-xl text-xl hover:bg-slate-800 focus:outline-none">🎓</button>
+                        </div>
+                    </div>
+
+                    <button id="btn-start-game" onclick="startGame()" class="btn-game w-full py-2.5 sm:py-3 bg-gradient-to-r from-yellow-500 via-amber-400 to-yellow-500 text-slate-950 font-extrabold font-fredoka text-base sm:text-lg rounded-xl shadow-lg border-2 border-yellow-200 mt-2">
+                        <i class="fa-solid fa-play me-2"></i> SIMULAN ANG GAME SHOW!
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= 2. GAME PLAY SCREEN ================= -->
+        <div id="screen-game" class="w-full glass-panel rounded-3xl p-2.5 sm:p-4 hidden flex-col space-y-2 max-h-full overflow-hidden">
+            
+            <!-- Top Game Bar: Timer & Progress -->
+            <div class="flex justify-between items-center bg-slate-950/80 p-2 rounded-xl border border-slate-800 shrink-0">
+                <div class="flex items-center space-x-2">
+                    <span id="player-avatar-display" class="text-xl sm:text-2xl bg-slate-800 p-1 rounded-lg">👑</span>
+                    <div>
+                        <p id="player-name-display" class="font-bold text-white text-xs sm:text-sm">Juan Dela Cruz</p>
+                        <p class="text-[10px] sm:text-xs text-yellow-400 font-semibold">Tanong <span id="current-question-num">1</span> / 10</p>
+                    </div>
+                </div>
+
+                <!-- Progress Bar in center for landscape -->
+                <div class="hidden sm:block w-1/3 bg-slate-900 h-2 rounded-full overflow-hidden border border-slate-800">
+                    <div id="progress-bar-fill" class="bg-gradient-to-r from-yellow-500 to-amber-300 h-full w-0 transition-all duration-300"></div>
+                </div>
+
+                <!-- Lifelines Button Group -->
+                <div class="flex space-x-1.5">
+                    <button id="lifeline-5050" onclick="useLifeline5050()" class="px-2.5 py-1 bg-indigo-900/80 hover:bg-indigo-800 border border-indigo-400 text-indigo-200 text-xs font-bold rounded-lg flex items-center space-x-1 btn-game">
+                        <i class="fa-solid fa-scissors"></i>
+                        <span>50:50</span>
+                    </button>
+                    <button id="lifeline-clue" onclick="useLifelineClue()" class="px-2.5 py-1 bg-amber-900/80 hover:bg-amber-800 border border-amber-400 text-amber-200 text-xs font-bold rounded-lg flex items-center space-x-1 btn-game">
+                        <i class="fa-solid fa-lightbulb"></i>
+                        <span class="inline">Clue</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Landscape 2-Column Grid (Host/Question Left, Options/Feedback Right) -->
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 flex-grow items-stretch overflow-hidden">
+                
+                <!-- Left Column: Host Dialogue + Question Card -->
+                <div class="md:col-span-5 flex flex-col space-y-2 justify-between">
+                    
+                    <!-- Host Dialogue Box -->
+                    <div class="bg-slate-900/90 border-l-4 border-yellow-400 p-2.5 rounded-r-xl flex items-center space-x-2.5 shadow-md shrink-0">
+                        <div class="text-2xl bg-yellow-500/20 p-1 rounded-full border border-yellow-500/40 shrink-0">
+                            👨‍🏫
+                        </div>
+                        <div>
+                            <p class="text-[9px] font-bold text-yellow-400 uppercase tracking-widest">Guro sa Filipino:</p>
+                            <p id="host-dialogue" class="text-xs text-slate-200 font-medium leading-tight">
+                                "Welcome! Handa ka na ba? Narito ang iyong susunod na katanungan!"
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Question Card -->
+                    <div class="bg-gradient-to-b from-slate-900 to-showPurple p-3 sm:p-4 rounded-xl border-2 border-yellow-500/40 text-center relative overflow-hidden shadow-xl flex-grow flex flex-col justify-center items-center">
+                        <div class="absolute top-0 right-0 bg-yellow-500 text-slate-950 font-bold text-[9px] px-2 py-0.5 rounded-bl-lg font-fredoka uppercase" id="question-topic-badge">
+                            Kategorya ng Pangngalan
+                        </div>
+
+                        <p class="text-[10px] text-slate-400 font-semibold uppercase tracking-wider mb-1">Laban para sa <span id="question-prize-val" class="text-yellow-400 font-bold">₱10,000</span></p>
+                        <h3 id="question-text" class="text-base sm:text-xl font-extrabold text-white leading-snug font-fredoka py-1">
+                            Ano ang kategorya ng salitang "Dr. Jose Rizal"?
+                        </h3>
+                    </div>
+                </div>
+
+                <!-- Right Column: Options & Feedback -->
+                <div class="md:col-span-7 flex flex-col justify-between space-y-2">
+                    
+                    <!-- Options Grid -->
+                    <div id="options-container" class="grid grid-cols-1 sm:grid-cols-2 gap-2 flex-grow">
+                        <!-- Buttons dynamically generated -->
+                    </div>
+
+                    <!-- Feedback / Explanation Modal Area inside game screen -->
+                    <div id="feedback-panel" class="hidden bg-slate-900 border border-slate-700 p-2.5 rounded-xl text-center space-y-1 animate-fade-in shrink-0">
+                        <p id="feedback-title" class="font-bold text-sm sm:text-base"></p>
+                        <p id="feedback-desc" class="text-xs text-slate-300 leading-tight"></p>
+                        <button onclick="nextQuestion()" class="px-4 py-1 bg-yellow-400 hover:bg-yellow-300 text-slate-950 font-bold rounded-lg text-xs btn-game mt-0.5">
+                            Ipagpatuloy <i class="fa-solid fa-arrow-right ms-1"></i>
+                        </button>
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+
+        <!-- ================= 3. GAME RESULT / WINNER SCREEN ================= -->
+        <div id="screen-result" class="w-full glass-panel rounded-3xl p-4 sm:p-6 text-center hidden flex-col items-center space-y-3 max-h-full overflow-y-auto">
+            <div class="relative">
+                <div class="text-4xl sm:text-5xl animate-bounce">🏆</div>
+            </div>
+
+            <div>
+                <span class="bg-yellow-500/20 text-yellow-300 text-[10px] font-semibold px-2.5 py-0.5 rounded-full border border-yellow-500/30 uppercase tracking-widest">
+                    Pagtatapos ng Laro
+                </span>
+                <h2 class="text-2xl sm:text-3xl font-extrabold font-fredoka mt-1 text-white">
+                    MALAKING <span class="text-yellow-400 text-glow">TAGUMPAY!</span>
+                </h2>
+                <p class="text-slate-300 text-xs max-w-md mx-auto">
+                    Binabati kita, <strong id="result-player-name" class="text-yellow-300">Player</strong>! Natapos mo nang buong husay ang Pangngalan Game Show!
+                </p>
+            </div>
+
+            <!-- Score Cards -->
+            <div class="grid grid-cols-2 gap-2.5 w-full max-w-md">
+                <div class="bg-slate-900/90 border border-yellow-500/40 p-2.5 rounded-xl">
+                    <p class="text-[9px] text-slate-400 uppercase font-semibold">Tamang Sagot</p>
+                    <p id="result-score" class="text-lg sm:text-2xl font-extrabold text-green-400 font-fredoka">0 / 10</p>
+                </div>
+                <div class="bg-slate-900/90 border border-yellow-500/40 p-2.5 rounded-xl">
+                    <p class="text-[9px] text-slate-400 uppercase font-semibold">Kabuuang Papremyo</p>
+                    <p id="result-prize" class="text-lg sm:text-2xl font-extrabold text-yellow-400 font-fredoka">₱0</p>
+                </div>
+            </div>
+
+            <!-- Level / Title Awarded -->
+            <div class="bg-slate-900/80 border border-slate-700 px-4 py-1.5 rounded-xl max-w-md w-full">
+                <p class="text-[9px] text-slate-400 uppercase font-semibold">Antas ng Karunungan:</p>
+                <p id="result-rank-title" class="text-sm sm:text-base font-bold text-yellow-300 font-fredoka">May Pinakamataas na Karangalan</p>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex flex-col sm:flex-row gap-2 w-full max-w-md pt-0.5">
+                <button onclick="showCertificateScreen()" class="btn-game flex-1 py-2.5 bg-gradient-to-r from-yellow-500 to-amber-400 text-slate-950 font-bold font-fredoka text-xs sm:text-sm rounded-xl shadow-md border border-yellow-200">
+                    <i class="fa-solid fa-award me-1.5"></i> Kunin ang Sertipiko!
+                </button>
+                <button onclick="resetGame()" class="btn-game flex-1 py-2.5 bg-slate-800 hover:bg-slate-700 text-white font-bold font-fredoka text-xs sm:text-sm rounded-xl border border-slate-600">
+                    <i class="fa-solid fa-rotate-right me-1.5"></i> Ulitin ang Laro
+                </button>
+            </div>
+        </div>
+
+        <!-- ================= 4. CERTIFICATE DISPLAY SCREEN ================= -->
+        <div id="screen-certificate" class="w-full hidden flex-col items-center space-y-3 max-h-full overflow-y-auto">
+            
+            <!-- Controls Above Printable Certificate -->
+            <div class="flex flex-wrap justify-between items-center w-full max-w-2xl no-print bg-slate-900 p-2 rounded-xl border border-slate-800 gap-2">
+                <button onclick="backToResults()" class="px-3 py-1 bg-slate-800 hover:bg-slate-700 text-white font-semibold text-xs rounded-lg btn-game">
+                    <i class="fa-solid fa-arrow-left me-1.5"></i> Bumalik
+                </button>
+                <div class="flex space-x-2">
+                    <button onclick="window.print()" class="px-3 py-1 bg-gradient-to-r from-yellow-500 to-amber-400 text-slate-950 font-bold text-xs rounded-lg btn-game shadow-md">
+                        <i class="fa-solid fa-print me-1.5"></i> I-print / I-save bilang PDF
+                    </button>
+                </div>
+            </div>
+
+            <!-- Actual Certificate Container (Landscape optimized fit) -->
+            <div id="printable-certificate-container" class="w-full max-w-2xl bg-amber-50 text-slate-900 p-4 sm:p-6 rounded-2xl border-4 border-double border-amber-700 shadow-2xl relative overflow-hidden font-sans my-1">
+                
+                <!-- Decorative Corner Patterns -->
+                <div class="absolute top-2 left-2 w-8 h-8 border-t-2 border-l-2 border-amber-800"></div>
+                <div class="absolute top-2 right-2 w-8 h-8 border-t-2 border-r-2 border-amber-800"></div>
+                <div class="absolute bottom-2 left-2 w-8 h-8 border-b-2 border-l-2 border-amber-800"></div>
+                <div class="absolute bottom-2 right-2 w-8 h-8 border-b-2 border-r-2 border-amber-800"></div>
+
+                <!-- Certificate Header -->
+                <div class="text-center space-y-1">
+                    <div class="inline-block bg-amber-800 text-amber-100 text-[9px] font-bold px-2.5 py-0.5 rounded-full uppercase tracking-widest">
+                        Pangngalan Game Show • Opisyal na Sertipiko
+                    </div>
+                    <h1 class="text-lg sm:text-2xl font-extrabold font-cinzel text-amber-900 uppercase tracking-wider">
+                        Sertipiko ng Pagkilala
+                    </h1>
+                    <p class="text-[11px] text-amber-800 italic font-serif">
+                        Ang sertipikong ito ay buong karangalang iginagawad kay:
+                    </p>
+                </div>
+
+                <!-- Awardee Name -->
+                <div class="text-center my-2 sm:my-3 border-b-2 border-amber-300 pb-2">
+                    <h2 id="cert-player-name" class="text-xl sm:text-3xl font-extrabold font-cinzel text-slate-900 tracking-wide underline decoration-amber-500 decoration-2 underline-offset-4">
+                        JUAN DELA CRUZ
+                    </h2>
+                </div>
+
+                <!-- Certificate Details Text -->
+                <div class="text-center max-w-lg mx-auto space-y-1.5 text-xs text-slate-800 leading-normal">
+                    <p>
+                        Dahil sa kanyang natatanging kahusayan at katalinuhan sa matagumpay na pagpapamalas ng kaalaman sa 
+                        <strong class="text-amber-900">Kategorya ng Pangngalan</strong> at 
+                        <strong class="text-amber-900">Uri ng Pangngalan</strong>.
+                    </p>
+                    <div class="bg-amber-100/80 border border-amber-300 p-1.5 rounded-lg inline-block mt-0.5">
+                        <p class="text-[9px] text-amber-900 font-bold uppercase">Nakamit na Marka & Premyo:</p>
+                        <p class="text-sm font-bold text-amber-900"><span id="cert-score">10/10</span> • <span id="cert-prize">₱1,000,000</span></p>
+                        <p id="cert-rank" class="text-[10px] text-amber-800 font-semibold italic">"Mahusay! Natapos ang Pagsusulit sa Pangngalan"</p>
+                    </div>
+                </div>
+
+                <!-- Certificate Footer / Signatures -->
+                <div class="flex justify-center mt-4 sm:mt-6 pt-2 border-t border-amber-200 text-center text-xs">
+                    <div>
+                        <div id="cert-date-display" class="font-bold text-slate-900 text-xs font-cinzel border-b border-slate-400 pb-0.5 max-w-[140px] mx-auto">
+                            Agosto 19, 2026
+                        </div>
+                        <p class="text-amber-800 mt-0.5 text-[9px]">Petsa ng Pagawad</p>
+                    </div>
+                </div>
+
+                <!-- Official Gold Seal Emblem -->
+                <div class="absolute bottom-3 right-4 opacity-20 pointer-events-none hidden sm:block">
+                    <i class="fa-solid fa-award text-5xl text-amber-600"></i>
+                </div>
+            </div>
+
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="w-full text-center py-1 text-[9px] sm:text-[10px] text-slate-400 no-print shrink-0">
+        <p>© 2026 Pangngalan Genius Game Show • Interaktibong Pagkatuto sa Filipino</p>
+    </footer>
+
+    <!-- JavaScript Logic -->
+    <script>
+        let audioCtx = null;
+
+        // Custom Web Audio API sound synthesizer
+        function playSound(type) {
+            try {
+                if (!audioCtx) {
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+
+                const now = audioCtx.currentTime;
+
+                if (type === 'click') {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'sine';
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.frequency.setValueAtTime(600, now);
+                    osc.frequency.exponentialRampToValueAtTime(200, now + 0.05);
+                    gain.gain.setValueAtTime(0.2, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.05);
+                    osc.start(now);
+                    osc.stop(now + 0.05);
+                } else if (type === 'correct') {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'triangle';
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.frequency.setValueAtTime(523.25, now);
+                    osc.frequency.setValueAtTime(659.25, now + 0.08);
+                    osc.frequency.setValueAtTime(783.99, now + 0.16);
+                    gain.gain.setValueAtTime(0.25, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
+                    osc.start(now);
+                    osc.stop(now + 0.35);
+                } else if (type === 'wrong') {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.frequency.setValueAtTime(180, now);
+                    osc.frequency.linearRampToValueAtTime(100, now + 0.25);
+                    gain.gain.setValueAtTime(0.25, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
+                    osc.start(now);
+                    osc.stop(now + 0.25);
+                } else if (type === 'win') {
+                    const notes = [523.25, 659.25, 783.99, 1046.50];
+                    notes.forEach((freq, idx) => {
+                        const noteOsc = audioCtx.createOscillator();
+                        const noteGain = audioCtx.createGain();
+                        noteOsc.type = 'triangle';
+                        noteOsc.connect(noteGain);
+                        noteGain.connect(audioCtx.destination);
+                        const startTime = now + (idx * 0.12);
+                        noteOsc.frequency.setValueAtTime(freq, startTime);
+                        noteGain.gain.setValueAtTime(0.25, startTime);
+                        noteGain.gain.exponentialRampToValueAtTime(0.01, startTime + 0.3);
+                        noteOsc.start(startTime);
+                        noteOsc.stop(startTime + 0.3);
+                    });
+                }
+            } catch (e) {
+                console.log('Audio playback fallback:', e);
+            }
+        }
+
+        // --- Questions Dataset (Kategorya & Uri ng Pangngalan) ---
+        const questionsDatabase = [
+            {
+                type: "Kategorya",
+                topic: "Kategorya ng Pangngalan",
+                question: 'Alin sa mga sumusunod ang HINDI kabilang sa parehong kategorya?',
+                options: ["doktor", "bumbero", "evacuation center", "pulis"],
+                answer: "evacuation center",
+                clue: "Tatlo rito ay kabilang sa kategoryang Tao, habang ang isa ay Lugar.",
+                explanation: 'Ang "doktor", "bumbero", at "pulis" ay Tao. Ang "evacuation center" ay Lugar.'
+            },
+            {
+                type: "Kategorya",
+                topic: "Kategorya ng Pangngalan",
+                question: 'Dahil sa matinding ulan, naghanda ang pamilya ng flashlight sakaling mawalan ng kuryente. Saang kategorya nabibilang ang flashlight?',
+                options: ["Tao", "Hayop", "Bagay", "Pangyayari"],
+                answer: "Bagay",
+                clue: "Ito ay gamit o kasangkapan na nagbibigay ng liwanag.",
+                explanation: 'Ang "flashlight" ay isang kasangkapan kaya ito ay kabilang sa kategoryang Bagay.'
+            },
+            {
+                type: "Kategorya",
+                topic: "Kategorya ng Pangngalan",
+                question: 'Alin sa mga sumusunod ang kabilang sa kategoryang Pangyayari?',
+                options: ["pagguho ng lupa", "evacuation center", "residente", "aso"],
+                answer: "pagguho ng lupa",
+                clue: "Ito ay isang kaganapan o sakuna sa kalikasan.",
+                explanation: 'Ang "pagguho ng lupa" ay isang Pangyayari.'
+            },
+            {
+                type: "Kategorya",
+                topic: "Kategorya ng Pangngalan",
+                question: 'Dahil sa patuloy na pag-ulan, inilikas ang mga residente sa evacuation center. Saang kategorya nabibilang ang evacuation center?',
+                options: ["Tao", "Bagay", "Lugar", "Pangyayari"],
+                answer: "Lugar",
+                clue: "Ito ay isang pook kung saan dinadala ang mga inilikas.",
+                explanation: 'Ang "evacuation center" ay tumutukoy sa Lugar o pook.'
+            },
+            {
+                type: "Kategorya",
+                topic: "Kategorya ng Pangngalan",
+                question: 'Mabilis na nagpadala ng tulong ang pamahalaan nang magkaroon ng matinding pagbaha. Alin sa mga sumusunod ang pangngalan sa kategoryang Pangyayari?',
+                options: ["pamahalaan", "tulong", "pagbaha", "mabilis"],
+                answer: "pagbaha",
+                clue: "Ito ay tumutukoy sa isang kaganapan o sakunang dulot ng ulan.",
+                explanation: 'Ang "pagbaha" ay kabilang sa kategoryang Pangyayari.'
+            },
+            {
+                type: "Uri",
+                topic: "Uri ng Pangngalan",
+                question: 'Alin ang wastong pares batay sa uri ng pangngalan?',
+                options: ["baha – Pantangi", "Cavite – Pantangi", "residente – Pantangi", "Pilipinas – Pambalana"],
+                answer: "Cavite – Pantangi",
+                clue: "Ang pangngalang pantangi ay tiyak na ngalan at nagsisimula sa malaking titik.",
+                explanation: 'Ang "Cavite" ay tiyak na ngalan ng lugar kaya ito ay Pantangi.'
+            },
+            {
+                type: "Uri",
+                topic: "Uri ng Pangngalan",
+                question: 'Sa balitang “Inilikas ang mga residente sa Cavite dahil sa baha,” alin ang pangngalang pantangi?',
+                options: ["residente", "baha", "Cavite", "inilikas"],
+                answer: "Cavite",
+                clue: "Tiyak na ngalan ito ng lalawigan na nakasulat sa malaking titik.",
+                explanation: 'Ang "Cavite" ay tiyak na ngalan ng lugar (Pantangi).'
+            },
+            {
+                type: "Uri",
+                topic: "Uri ng Pangngalan",
+                question: 'Alin sa mga pangungusap ang gumagamit ng pangngalang pambalana na tumutukoy sa isang lugar?',
+                options: [
+                    "Umabot ang baha sa Cavite.",
+                    "Maraming pamilya ang dinala sa evacuation center.",
+                    "Binaha ang Pasig matapos ang malakas na ulan.",
+                    "Nagbabala ang PAGASA tungkol sa malakas na ulan."
+                ],
+                answer: "Maraming pamilya ang dinala sa evacuation center.",
+                clue: "Hanapin ang pangkalahatang ngalan ng lugar na nakasulat sa maliit na titik.",
+                explanation: 'Ang "evacuation center" ay pangkalahatang ngalan ng lugar (Pambalana).'
+            },
+            {
+                type: "Uri",
+                topic: "Uri ng Pangngalan",
+                question: 'Naglabas ng babala ang PAGASA tungkol sa patuloy na malakas na ulan. Kung papalitan ang PAGASA ng isang pangngalang pambalana, alin ang pinakaangkop?',
+                options: ["ahensiya", "ulan", "babala", "panahon"],
+                answer: "ahensiya",
+                clue: "Ang PAGASA ay tiyak na ngalan ng anong pangkalahatang sangay o organisasyon ng pamahalaan?",
+                explanation: 'Ang "ahensiya" ang pambalanang kategorya ng PAGASA.'
+            },
+            {
+                type: "Uri",
+                topic: "Uri ng Pangngalan",
+                question: 'Alin ang HINDI tamang pares?',
+                options: ["Cavite – Pantangi", "baha – Pambalana", "PAGASA – Pantangi", "evacuation center – Pantangi"],
+                answer: "evacuation center – Pantangi",
+                clue: "Ang evacuation center ay pangkalahatang ngalan, kaya dapat ito ay Pambalana.",
+                explanation: 'Ang "evacuation center" ay Pambalana, kaya mali ang pares nitong Pantangi.'
+            }
+        ];
+
+        // --- Game State Variables ---
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let totalPrizeMoney = 0;
+        let playerName = "";
+        let playerAvatar = "👑";
+        let lifeline5050Used = false;
+        let lifelineClueUsed = false;
+
+        const prizeScale = [10000, 25000, 50000, 75000, 100000, 150000, 250000, 400000, 600000, 1000000];
+
+
+        function selectAvatar(emoji) {
+            playSound('click');
+            playerAvatar = emoji;
+            document.querySelectorAll('.avatar-btn').forEach(btn => {
+                btn.classList.remove('border-yellow-400', 'bg-slate-800');
+                btn.classList.add('border-slate-700');
+                if (btn.innerText === emoji) {
+                    btn.classList.add('border-yellow-400', 'bg-slate-800');
+                }
+            });
+        }
+
+        function startGame() {
+            playSound('click');
+            const nameInput = document.getElementById('player-name-input').value.trim();
+            const errorMsg = document.getElementById('name-error');
+
+            if (!nameInput) {
+                errorMsg.classList.remove('hidden');
+                return;
+            }
+            errorMsg.classList.add('hidden');
+            playerName = nameInput;
+
+            // Update Player Displays
+            document.getElementById('player-name-display').innerText = playerName;
+            document.getElementById('player-avatar-display').innerText = playerAvatar;
+            document.getElementById('top-score-display').classList.remove('hidden');
+
+            // Reset Game Variables
+            currentQuestionIndex = 0;
+            score = 0;
+            totalPrizeMoney = 0;
+            lifeline5050Used = false;
+            lifelineClueUsed = false;
+            resetLifelineButtons();
+
+            // Switch Screen
+            document.getElementById('screen-start').classList.add('hidden');
+            document.getElementById('screen-game').classList.remove('hidden');
+            document.getElementById('screen-game').classList.add('flex');
+
+            loadQuestion();
+        }
+
+        function resetLifelineButtons() {
+            const btn50 = document.getElementById('lifeline-5050');
+            const btnClue = document.getElementById('lifeline-clue');
+            btn50.disabled = false;
+            btnClue.disabled = false;
+            btn50.classList.remove('opacity-40', 'cursor-not-allowed');
+            btnClue.classList.remove('opacity-40', 'cursor-not-allowed');
+        }
+
+
+        function loadQuestion() {
+            const q = questionsDatabase[currentQuestionIndex];
+            const prizeCurrent = prizeScale[currentQuestionIndex];
+
+            // Update Top Info
+            document.getElementById('current-question-num').innerText = currentQuestionIndex + 1;
+            document.getElementById('player-money').innerText = `₱${totalPrizeMoney.toLocaleString()}`;
+            document.getElementById('question-prize-val').innerText = `₱${prizeCurrent.toLocaleString()}`;
+            document.getElementById('question-topic-badge').innerText = q.topic;
+            document.getElementById('question-text').innerText = q.question;
+
+            // Progress bar
+            const progressPercent = ((currentQuestionIndex) / questionsDatabase.length) * 100;
+            document.getElementById('progress-bar-fill').style.width = `${progressPercent}%`;
+
+            // Reset Feedback Panel
+            document.getElementById('feedback-panel').classList.add('hidden');
+
+            // Set Host Dialogue
+            const hostDialogues = [
+                `"Tingnan natin kung makukuha mo ang ₱${prizeCurrent.toLocaleString()}!"`,
+                `"Magaling ang ipinapakita mo! Narito ang sumunod na tanong."`,
+                `"Focus lang! Malaki ang maitutulong ng tamang pagsusuri!"`,
+                `"Kaya mo 'yan! Pangngalan lang 'yan!"`
+            ];
+            document.getElementById('host-dialogue').innerText = hostDialogues[currentQuestionIndex % hostDialogues.length];
+
+            // Render Options
+            const optionsContainer = document.getElementById('options-container');
+            optionsContainer.innerHTML = '';
+
+            q.options.forEach((opt, idx) => {
+                const letter = String.fromCharCode(65 + idx); // A, B, C, D
+                const btn = document.createElement('button');
+                btn.className = 'option-btn btn-game w-full p-3 sm:p-3.5 bg-slate-900/90 hover:bg-slate-800 border-2 border-slate-700/80 hover:border-yellow-400/80 rounded-2xl text-left font-semibold text-white flex items-center space-x-3 shadow-md';
+                btn.onclick = () => checkAnswer(opt, btn);
+                btn.innerHTML = `
+                    <span class="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-yellow-500/20 border border-yellow-400/40 text-yellow-300 font-bold flex items-center justify-center shrink-0 text-xs sm:text-sm">
+                        ${letter}
+                    </span>
+                    <span class="text-xs sm:text-sm md:text-base">${opt}</span>
+                `;
+                optionsContainer.appendChild(btn);
+            });
+        }
+
+
+        function checkAnswer(selectedOpt, clickedBtn) {
+            playSound('click');
+            const q = questionsDatabase[currentQuestionIndex];
+            const allOptionBtns = document.querySelectorAll('.option-btn');
+
+            // Disable option buttons after click
+            allOptionBtns.forEach(b => b.disabled = true);
+
+            const feedbackPanel = document.getElementById('feedback-panel');
+            const feedbackTitle = document.getElementById('feedback-title');
+            const feedbackDesc = document.getElementById('feedback-desc');
+
+            feedbackPanel.classList.remove('hidden');
+
+            if (selectedOpt === q.answer) {
+                playSound('correct');
+                clickedBtn.classList.remove('bg-slate-900/90', 'border-slate-700/80');
+                clickedBtn.classList.add('bg-green-900/80', 'border-green-400', 'text-green-200');
+
+                score++;
+                totalPrizeMoney += prizeScale[currentQuestionIndex];
+                document.getElementById('player-money').innerText = `₱${totalPrizeMoney.toLocaleString()}`;
+
+                feedbackTitle.className = "font-bold text-lg text-green-400";
+                feedbackTitle.innerHTML = `<i class="fa-solid fa-circle-check me-2"></i> TAMA! Nakuha mo ang ₱${prizeScale[currentQuestionIndex].toLocaleString()}!`;
+                feedbackDesc.innerText = q.explanation;
+                
+                document.getElementById('host-dialogue').innerText = `"Napakagaling! Tumpak ang iyong sagot!"`;
+            } else {
+                playSound('wrong');
+                clickedBtn.classList.remove('bg-slate-900/90', 'border-slate-700/80');
+                clickedBtn.classList.add('bg-red-900/80', 'border-red-400', 'text-red-200');
+
+                // Highlight correct button
+                allOptionBtns.forEach(b => {
+                    if (b.innerText.includes(q.answer)) {
+                        b.classList.add('bg-green-900/80', 'border-green-400');
+                    }
+                });
+
+                feedbackTitle.className = "font-bold text-lg text-red-400";
+                feedbackTitle.innerHTML = `<i class="fa-solid fa-circle-xmark me-2"></i> MALI! Ang tamang sagot ay: ${q.answer}`;
+                feedbackDesc.innerText = q.explanation;
+
+                document.getElementById('host-dialogue').innerText = `"Sayang! Bawi na lang tayo sa susunod!"`;
+            }
+        }
+
+        function nextQuestion() {
+            playSound('click');
+            currentQuestionIndex++;
+            if (currentQuestionIndex < questionsDatabase.length) {
+                loadQuestion();
+            } else {
+                finishGame();
+            }
+        }
+
+        // --- Lifelines Logic ---
+        function useLifeline5050() {
+            if (lifeline5050Used) return;
+            playSound('click');
+            lifeline5050Used = true;
+
+            const btn50 = document.getElementById('lifeline-5050');
+            btn50.disabled = true;
+            btn50.classList.add('opacity-40', 'cursor-not-allowed');
+
+            const q = questionsDatabase[currentQuestionIndex];
+            const optionBtns = Array.from(document.querySelectorAll('.option-btn'));
+            
+            let removedCount = 0;
+            optionBtns.forEach(btn => {
+                const optText = btn.querySelector('span:last-child').innerText;
+                if (optText !== q.answer && removedCount < 2 && optionBtns.length > 2) {
+                    btn.classList.add('opacity-20', 'pointer-events-none');
+                    removedCount++;
+                }
+            });
+
+            document.getElementById('host-dialogue').innerText = `"Tinanggal natin ang 2 maling pagpipilian para sa iyo!"`;
+        }
+
+        function useLifelineClue() {
+            if (lifelineClueUsed) return;
+            playSound('click');
+            lifelineClueUsed = true;
+
+            const btnClue = document.getElementById('lifeline-clue');
+            btnClue.disabled = true;
+            btnClue.classList.add('opacity-40', 'cursor-not-allowed');
+
+            const q = questionsDatabase[currentQuestionIndex];
+            document.getElementById('host-dialogue').innerText = `💡 CLUE NI HOST: "${q.clue}"`;
+        }
+
+
+        function finishGame() {
+            playSound('win');
+            if (typeof confetti === 'function') {
+                confetti({
+                    particleCount: 100,
+                    spread: 70,
+                    origin: { y: 0.6 }
+                });
+            }
+
+            document.getElementById('screen-game').classList.add('hidden');
+            document.getElementById('screen-game').classList.remove('flex');
+            document.getElementById('screen-result').classList.remove('hidden');
+            document.getElementById('screen-result').classList.add('flex');
+
+            // Set Results
+            document.getElementById('result-player-name').innerText = playerName;
+            document.getElementById('result-score').innerText = `${score} / 10`;
+            document.getElementById('result-prize').innerText = `₱${totalPrizeMoney.toLocaleString()}`;
+
+            // Rank Title Calculation
+            let rankTitle = "Nakatapos sa Pagsusulit";
+            if (score === 10) rankTitle = "May Pinakamataas na Karangalan";
+            else if (score >= 8) rankTitle = "May Mataas na Karangalan";
+            else if (score >= 6) rankTitle = "May Karangalan";
+
+            document.getElementById('result-rank-title').innerText = rankTitle;
+        }
+
+        function showCertificateScreen() {
+            playSound('click');
+            document.getElementById('screen-result').classList.add('hidden');
+            document.getElementById('screen-result').classList.remove('flex');
+
+            document.getElementById('screen-certificate').classList.remove('hidden');
+            document.getElementById('screen-certificate').classList.add('flex');
+
+            // Populate Certificate Info
+            document.getElementById('cert-player-name').innerText = playerName.toUpperCase();
+            document.getElementById('cert-score').innerText = `${score} / 10`;
+            document.getElementById('cert-prize').innerText = `₱${totalPrizeMoney.toLocaleString()}`;
+
+            let rankTitle = "Gawad ng Partisipasyon";
+            if (score === 10) rankTitle = "May Pinakamataas na Karangalan";
+            else if (score >= 8) rankTitle = "May Mataas na Karangalan";
+            else if (score >= 6) rankTitle = "May Karangalan";
+
+            document.getElementById('cert-rank').innerText = `"${rankTitle}"`;
+
+            // Date
+            const now = new Date();
+            const options = { year: 'numeric', month: 'long', day: 'numeric' };
+            document.getElementById('cert-date-display').innerText = now.toLocaleDateString('tl-PH', options);
+        }
+
+        function backToResults() {
+            playSound('click');
+            document.getElementById('screen-certificate').classList.add('hidden');
+            document.getElementById('screen-certificate').classList.remove('flex');
+
+            document.getElementById('screen-result').classList.remove('hidden');
+            document.getElementById('screen-result').classList.add('flex');
+        }
+
+        function resetGame() {
+            playSound('click');
+            document.getElementById('screen-result').classList.add('hidden');
+            document.getElementById('screen-result').classList.remove('flex');
+            document.getElementById('top-score-display').classList.add('hidden');
+
+            document.getElementById('screen-start').classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
